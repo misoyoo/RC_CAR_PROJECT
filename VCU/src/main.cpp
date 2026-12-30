@@ -52,14 +52,14 @@ void setup() {
 }
 
 void loop() {
-  const uint32_t now = millis();
   WifiControl::update();
   Encoder::update();
   CanCommunication::update();
+  const uint32_t now = millis();
 
-  const bool wifiTimedOut = !WifiControl::isClientConnected() ||
-      (WifiControl::lastCommandMillis() == 0) ||
-      (now - WifiControl::lastCommandMillis() > kCommandTimeoutMs);
+  const uint32_t lastCommand = WifiControl::lastCommandMillis();
+  const bool wifiTimedOut = (lastCommand == 0) ||
+      (static_cast<int32_t>(now - lastCommand) > static_cast<int32_t>(kCommandTimeoutMs));
   const bool eStop = WifiControl::emergencyStop();
 
   uint8_t throttle = (wifiTimedOut || eStop) ? 0 : WifiControl::throttlePercent();
