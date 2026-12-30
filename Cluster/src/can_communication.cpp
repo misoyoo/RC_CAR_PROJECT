@@ -19,7 +19,7 @@ constexpr uint8_t kLoopbackMagic = 0x5A;
 
 bool ready = false;
 bool dataReceived = false;
-uint16_t speedCentiKmh = 0;
+uint16_t currentSpeedCentiKmh = 0;
 int16_t lRpm = 0;
 int16_t rRpm = 0;
 char currentGear = 'P';
@@ -58,8 +58,13 @@ void begin() {
       (gpio_num_t)TWAI_TX_PIN, (gpio_num_t)TWAI_RX_PIN, TWAI_MODE_NORMAL);
   twai_timing_config_t timing = TWAI_TIMING_CONFIG_500KBITS();
   twai_filter_config_t filter = TWAI_FILTER_CONFIG_ACCEPT_ALL();
-  if (twai_driver_install(&general, &timing, &filter) != ESP_OK || twai_start() != ESP_OK) {
-    Serial.println("Cluster TWAI 초기화 실패");
+  if (twai_driver_install(&general, &timing, &filter) != ESP_OK) {
+    Serial.println("Cluster TWAI driver_install 실패");
+    return;
+  }
+  if (twai_start() != ESP_OK) {
+    Serial.println("Cluster TWAI start 실패");
+    twai_driver_uninstall();
     return;
   }
   ready = true;
@@ -99,7 +104,7 @@ void update() {
     if (msg.extd || msg.rtr) continue;
 
     if (msg.identifier == 0x100 && msg.data_length_code == 8) {
-      speedCentiKmh = static_cast<uint16_t>((static_cast<uint16_t>(msg.data[0]) << 8) | msg.data[1]);
+      currentSpeedCentiKmh = static_cast<uint16_t>((static_cast<uint16_t>(msg.data[0]) << 8) | msg.data[1]);
       lRpm = static_cast<int16_t>((static_cast<uint16_t>(msg.data[2]) << 8) | msg.data[3]);
       rRpm = static_cast<int16_t>((static_cast<uint16_t>(msg.data[4]) << 8) | msg.data[5]);
       dataReceived = true;
@@ -134,7 +139,8 @@ bool hasReceivedData() { return dataReceived; }
 bool isTimedOut(uint32_t timeoutMs) {
   return !dataReceived || (millis() - lastRxMs > timeoutMs);
 }
-float vehicleSpeedKmh() { return static_cast<float>(speedCentiKmh) / 100.0f; }
+uint16_t speedCentiKmh() { return currentSpeedCentiKmh; }
+float vehicleSpeedKmh() { return static_cast<float>(currentSpeedCentiKmh) / 100.0f; }
 int16_t leftRpm() { return lRpm; }
 int16_t rightRpm() { return rRpm; }
 char gear() { return currentGear; }

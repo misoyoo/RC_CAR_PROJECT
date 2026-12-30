@@ -1,4 +1,5 @@
 #include "motor_control.h"
+#include <cmath>
 
 #ifndef RC_MOTOR_OUTPUT_ENABLE
 #define RC_MOTOR_OUTPUT_ENABLE 0
@@ -22,6 +23,10 @@
 #ifndef MOTOR_RIGHT_INVERT
 #define MOTOR_RIGHT_INVERT 0
 #endif
+// 가속 시 초당 최대 스로틀 상승률 (%/s, 기본 200%/s = 0→100% 약 0.5초 소프트 스타트)
+#ifndef MOTOR_RAMP_UP_PCT_PER_SEC
+#define MOTOR_RAMP_UP_PCT_PER_SEC 200.0f
+#endif
 
 namespace {
 constexpr uint8_t kLeftPwmChannel = 0;
@@ -31,7 +36,8 @@ constexpr uint8_t kPwmResolutionBits = 8;
 
 bool stopped = true;
 bool fault = false;
-uint8_t currentThrottle = 0;
+float rampedThrottle = 0.0f;
+uint32_t lastUpdateMs = 0;
 
 void applyHardwareStop() {
 #if RC_MOTOR_OUTPUT_ENABLE
@@ -47,7 +53,8 @@ namespace MotorControl {
 void begin() {
   stopped = true;
   fault = false;
-  currentThrottle = 0;
+  rampedThrottle = 0.0f;
+  lastUpdateMs = millis();
 
 #if RC_MOTOR_OUTPUT_ENABLE
   if (MOTOR_DIR1_PIN < 0 || MOTOR_PWM1_PIN < 0 || MOTOR_DIR2_PIN < 0 || MOTOR_PWM2_PIN < 0) {
@@ -65,8 +72,9 @@ void begin() {
   ledcAttachPin(MOTOR_PWM1_PIN, kLeftPwmChannel);
   ledcAttachPin(MOTOR_PWM2_PIN, kRightPwmChannel);
   applyHardwareStop();
-  Serial.printf("MDD10A 모터 출력 활성 (L: DIR=%d/PWM=%d, R: DIR=%d/PWM=%d)\n",
-      MOTOR_DIR1_PIN, MOTOR_PWM1_PIN, MOTOR_DIR2_PIN, MOTOR_PWM2_PIN);
+  Serial.printf("MDD10A 모터 출력 활성 (L: DIR=%d/PWM=%d, R: DIR=%d/PWM=%d, 램핑=%.0f%%/s)\n",
+      MOTOR_DIR1_PIN, MOTOR_PWM1_PIN, MOTOR_DIR2_PIN, MOTOR_PWM2_PIN,
+      static_cast<float>(MOTOR_RAMP_UP_PCT_PER_SEC));
 #else
   Serial.println("모터 GPIO 출력 비활성 (안전 브레드보드 모드; 주행은 -e drive 사용)");
 #endif
@@ -74,7 +82,8 @@ void begin() {
 
 void stop() {
   stopped = true;
-  currentThrottle = 0;
+  rampedThrottle = 0.0f;
+  lastUpdateMs = millis();
   applyHardwareStop();
 }
 
@@ -84,15 +93,27 @@ void update(uint8_t throttlePercent, uint8_t brakePercent, char gear) {
     return;
   }
 
-  const uint8_t clampedThrottle = throttlePercent > 100 ? 100 : throttlePercent;
+  const uint32_t now = millis();
+  const uint32_t dtMs = now - lastUpdateMs;
+  lastUpdateMs = now;
+
+  const float target = static_cast<float>(throttlePercent > 100 ? 100 : throttlePercent);
+  if (target > rampedThrottle && MOTOR_RAMP_UP_PCT_PER_SEC > 0.0f) {
+    const float maxStep = (static_cast<float>(MOTOR_RAMP_UP_PCT_PER_SEC) * static_cast<float>(dtMs)) / 1000.0f;
+    rampedThrottle += maxStep;
+    if (rampedThrottle > target) rampedThrottle = target;
+  } else {
+    // 감속은 지연 없이 즉시 반영합니다.
+    rampedThrottle = target;
+  }
+
   stopped = false;
-  currentThrottle = clampedThrottle;
 
 #if RC_MOTOR_OUTPUT_ENABLE
   const bool reverse = (gear == 'R');
   const bool leftDir = MOTOR_LEFT_INVERT ? !reverse : reverse;
   const bool rightDir = MOTOR_RIGHT_INVERT ? !reverse : reverse;
-  const uint8_t duty = static_cast<uint8_t>((static_cast<uint16_t>(clampedThrottle) * 255U) / 100U);
+  const uint8_t duty = static_cast<uint8_t>(lroundf((rampedThrottle * 255.0f) / 100.0f));
 
   digitalWrite(MOTOR_DIR1_PIN, leftDir ? HIGH : LOW);
   digitalWrite(MOTOR_DIR2_PIN, rightDir ? HIGH : LOW);
@@ -103,6 +124,8 @@ void update(uint8_t throttlePercent, uint8_t brakePercent, char gear) {
 
 bool isStopped() { return stopped; }
 bool isOutputEnabled() { return RC_MOTOR_OUTPUT_ENABLE != 0; }
-uint8_t appliedThrottlePercent() { return currentThrottle; }
+uint8_t appliedThrottlePercent() {
+  return static_cast<uint8_t>(constrain(lroundf(rampedThrottle), 0L, 100L));
+}
 bool hasFault() { return fault; }
 }  // namespace MotorControl

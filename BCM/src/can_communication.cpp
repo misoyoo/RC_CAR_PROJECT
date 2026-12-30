@@ -66,8 +66,13 @@ void begin() {
       (gpio_num_t)TWAI_TX_PIN, (gpio_num_t)TWAI_RX_PIN, TWAI_MODE_NORMAL);
   twai_timing_config_t timing = TWAI_TIMING_CONFIG_500KBITS();
   twai_filter_config_t filter = TWAI_FILTER_CONFIG_ACCEPT_ALL();
-  if (twai_driver_install(&general, &timing, &filter) != ESP_OK || twai_start() != ESP_OK) {
-    Serial.println("TWAI 초기화 실패");
+  if (twai_driver_install(&general, &timing, &filter) != ESP_OK) {
+    Serial.println("TWAI driver_install 실패");
+    return;
+  }
+  if (twai_start() != ESP_OK) {
+    Serial.println("TWAI start 실패");
+    twai_driver_uninstall();
     return;
   }
   ready = true;

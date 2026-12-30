@@ -27,10 +27,17 @@
 #define ENC_R_INVERT 0
 #endif
 
+// 실제 모터/엔코더 사양 확인 후 platformio.ini의 빌드 플래그로 조정하세요.
+#ifndef ENC_COUNTS_PER_REV
+#define ENC_COUNTS_PER_REV 360.0f
+#endif
+#ifndef WHEEL_CIRCUMFERENCE_M
+#define WHEEL_CIRCUMFERENCE_M 0.2042f
+#endif
+
 namespace {
-// 실제 모터/엔코더 사양 확인 후 아래 두 상수를 조정하세요.
-constexpr float kCountsPerWheelRev = 360.0f;   // 출력축 1회전당 A상 RISING 펄스 수
-constexpr float kWheelCircumferenceM = 0.2042f; // 휠 둘레 [m] (지름 65 mm 기준)
+constexpr float kCountsPerWheelRev = static_cast<float>(ENC_COUNTS_PER_REV);
+constexpr float kWheelCircumferenceM = static_cast<float>(WHEEL_CIRCUMFERENCE_M);
 constexpr uint32_t kSampleWindowMs = 100;
 
 portMUX_TYPE encoderMux = portMUX_INITIALIZER_UNLOCKED;

@@ -19,7 +19,7 @@ void loop() {
 #if !RC_TWAI_LOOPBACK
   const bool commError = !CanCommunication::isReady() || CanCommunication::isTimedOut(kCanTimeoutMs);
   Display::render(
-      CanCommunication::vehicleSpeedKmh(),
+      CanCommunication::speedCentiKmh(),
       CanCommunication::leftRpm(),
       CanCommunication::rightRpm(),
       CanCommunication::gear(),

@@ -20,6 +20,7 @@ char activeGear = 'P';
 uint32_t stoppedSinceMs = 0;
 uint32_t driveNoPulseSinceMs = 0;
 uint32_t lastCanPeriodicMs = 0;
+uint32_t lastBodySendMs = 0;
 uint8_t lastFaultMask = 0xFF;
 uint8_t lastBodyFlags = 0xFF;
 
@@ -124,6 +125,7 @@ void loop() {
   // 0x102는 상태 변경 시 즉시 송신
   if (bodyFlags != lastBodyFlags) {
     lastBodyFlags = bodyFlags;
+    lastBodySendMs = now;
     CanCommunication::sendBodyCommand(brakeLight, leftLight, rightLight, hazardLight);
   }
 
@@ -134,6 +136,10 @@ void loop() {
         constrain(Encoder::vehicleSpeedKmh() * 100.0f, 0.0f, 65535.0f));
     CanCommunication::sendVehicleData(speed, Encoder::leftRpm(), Encoder::rightRpm());
     CanCommunication::sendGear(activeGear);
-    CanCommunication::sendBodyCommand(brakeLight, leftLight, rightLight, hazardLight);
+    if (now - lastBodySendMs >= 100) {
+      lastBodySendMs = now;
+      CanCommunication::sendBodyCommand(brakeLight, leftLight, rightLight, hazardLight);
+    }
   }
+  delay(1);
 }

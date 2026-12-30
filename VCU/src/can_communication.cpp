@@ -36,7 +36,8 @@ esp_err_t transmit(uint32_t id, const uint8_t* data, uint8_t length, bool selfRe
   message.data_length_code = length;
   message.self = selfReception;
   for (uint8_t i = 0; i < length; ++i) message.data[i] = data[i];
-  const esp_err_t result = twai_transmit(&message, pdMS_TO_TICKS(20));
+  const TickType_t waitTicks = selfReception ? pdMS_TO_TICKS(20) : pdMS_TO_TICKS(2);
+  const esp_err_t result = twai_transmit(&message, waitTicks);
   if (!selfReception) {
     if (result == ESP_OK) {
       consecutiveTxFailures = 0;
@@ -89,8 +90,14 @@ void begin() {
       (gpio_num_t)TWAI_TX_PIN, (gpio_num_t)TWAI_RX_PIN, TWAI_MODE_NORMAL);
   twai_timing_config_t timing = TWAI_TIMING_CONFIG_500KBITS();
   twai_filter_config_t filter = TWAI_FILTER_CONFIG_ACCEPT_ALL();
-  if (twai_driver_install(&general, &timing, &filter) != ESP_OK || twai_start() != ESP_OK) {
-    Serial.println("TWAI 초기화 실패");
+  if (twai_driver_install(&general, &timing, &filter) != ESP_OK) {
+    Serial.println("TWAI driver_install 실패");
+    busStatusError = true;
+    return;
+  }
+  if (twai_start() != ESP_OK) {
+    Serial.println("TWAI start 실패");
+    twai_driver_uninstall();
     busStatusError = true;
     return;
   }

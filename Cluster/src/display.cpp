@@ -63,10 +63,7 @@ void begin() {
   Serial.println("Cluster ST7789 LCD 초기화 완료 (320x170)");
 }
 
-void render(float speedKmh, int16_t leftRpm, int16_t rightRpm, char gear, bool commError) {
-  const uint16_t speedCenti = static_cast<uint16_t>(
-      constrain(speedKmh * 100.0f, 0.0f, 65535.0f));
-
+void render(uint16_t speedCenti, int16_t leftRpm, int16_t rightRpm, char gear, bool commError) {
   const bool changed = !hasLastValues ||
       speedCenti != lastSpeedCenti ||
       leftRpm != lastLeftRpm ||

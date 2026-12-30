@@ -166,6 +166,21 @@ function draw(){
   eb.textContent=state.e?'비상 정지 해제 (현재 E-STOP 작동 중)':'비상 정지 (E-STOP)';
 }
 
+async function fetchWithTimeout(url){
+  const ctrl=typeof AbortController!=='undefined'?new AbortController():null;
+  const timer=ctrl?setTimeout(()=>ctrl.abort(),800):null;
+  try{
+    const res=await fetch(url,ctrl?{cache:'no-store',signal:ctrl.signal}:{cache:'no-store'});
+    setConn(res.ok);
+    return res;
+  }catch(err){
+    setConn(false);
+    return null;
+  }finally{
+    if(timer)clearTimeout(timer);
+  }
+}
+
 async function flush(){
   if(sending)return;
   sending=true;
@@ -173,17 +188,16 @@ async function flush(){
     dirty=false;
     const q=new URLSearchParams({a:state.a,b:state.b,g:state.g,e:state.e?'1':'0'});
     for(const k of ['l','r','h'])if(state[k])q.set(k,'1');
-    const ctrl=typeof AbortController!=='undefined'?new AbortController():null;
-    const timer=ctrl?setTimeout(()=>ctrl.abort(),800):null;
-    try{
-      const res=await fetch('/cmd?'+q.toString(),ctrl?{cache:'no-store',signal:ctrl.signal}:{cache:'no-store'});
-      setConn(res.ok);
-    }catch(err){
-      setConn(false);
-    }finally{
-      if(timer)clearTimeout(timer);
-    }
+    await fetchWithTimeout('/cmd?'+q.toString());
   }
+  sending=false;
+}
+
+async function heartbeat(){
+  if(sending)return;
+  if(dirty){flush();return;}
+  sending=true;
+  await fetchWithTimeout('/ping');
   sending=false;
 }
 
@@ -222,19 +236,24 @@ document.getElementById('estopBtn').addEventListener('click',()=>{
   changed();
 });
 
-fetch('/status',{cache:'no-store'}).then(r=>r.json()).then(d=>{
-  if(typeof d.throttle==='number')state.a=d.throttle;
-  if(typeof d.brake==='number')state.b=d.brake;
-  if(typeof d.gear==='string'&&d.gear.length===1)state.g=d.gear;
-  if(typeof d.left==='boolean')state.l=d.left;
-  if(typeof d.right==='boolean')state.r=d.right;
-  if(typeof d.hazard==='boolean')state.h=d.hazard;
-  if(typeof d.estop==='boolean')state.e=d.estop;
-  draw();setConn(true);
-}).catch(()=>draw());
+let hbTimer=null;
+function startHeartbeat(){
+  if(!hbTimer)hbTimer=setInterval(heartbeat,350);
+}
 
 draw();
-setInterval(()=>{dirty=true;flush();},350);
+fetchWithTimeout('/status').then(r=>r&&r.ok?r.json():null).then(d=>{
+  if(d){
+    if(typeof d.throttle==='number')state.a=d.throttle;
+    if(typeof d.brake==='number')state.b=d.brake;
+    if(typeof d.gear==='string'&&d.gear.length===1)state.g=d.gear;
+    if(typeof d.left==='boolean')state.l=d.left;
+    if(typeof d.right==='boolean')state.r=d.right;
+    if(typeof d.hazard==='boolean')state.h=d.hazard;
+    if(typeof d.estop==='boolean')state.e=d.estop;
+    draw();
+  }
+}).catch(()=>{}).finally(startHeartbeat);
 </script></body></html>
 )HTML";
 
