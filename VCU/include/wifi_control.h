@@ -1,5 +1,6 @@
 #pragma once
 #include <Arduino.h>
+
 namespace WifiControl {
 void begin();
 void update();
@@ -11,4 +12,5 @@ char gear();
 bool leftSignal();
 bool rightSignal();
 bool hazardSignal();
+bool emergencyStop();
 }
