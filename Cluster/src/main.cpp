@@ -17,15 +17,13 @@ void setup() {
 void loop() {
   CanCommunication::update();
 #if !RC_TWAI_LOOPBACK
-  if (CanCommunication::isReady()) {
-    const bool commError = CanCommunication::isTimedOut(kCanTimeoutMs);
-    Display::render(
-        CanCommunication::vehicleSpeedKmh(),
-        CanCommunication::leftRpm(),
-        CanCommunication::rightRpm(),
-        CanCommunication::gear(),
-        commError);
-  }
+  const bool commError = !CanCommunication::isReady() || CanCommunication::isTimedOut(kCanTimeoutMs);
+  Display::render(
+      CanCommunication::vehicleSpeedKmh(),
+      CanCommunication::leftRpm(),
+      CanCommunication::rightRpm(),
+      CanCommunication::gear(),
+      commError);
 #endif
-  delay(1);
+  delay(10);
 }

@@ -17,7 +17,7 @@ ESP32-WROOM-32D 3개(VCU, BCM, Logger)와 LILYGO T-Display-S3(`ESP32-S3R8`) 1개
   - VCU 기본 빌드(`esp32dev`)는 **CAN·엔코더 활성화 + 모터 출력 비활성화(안전)** 상태이며, 실제 주행 출력은 `drive` 환경을 선택합니다.
   - BCM 기본 빌드(`esp32dev`)는 **CAN + LED GPIO 출력 활성화** 상태입니다.
   - CAN 없이 단독 테스트할 때는 `safe_no_can`, 트랜시버 없이 컨트롤러 자가 시험할 때는 `twai_loopback` 환경을 사용합니다.
-- **Cluster**: T-Display-S3 (`GPIO 1/2` CAN, `GPIO 15` LCD 전원 활성화) 기준 CAN 수신 및 시리얼 확인용 기본 PlatformIO 골격을 구성했습니다.
+- **Cluster**: T-Display-S3 (`GPIO 1/2` CAN, `GPIO 15` LCD 전원 활성화)에서 **`Arduino_GFX` 기반 1.9" ST7789 LCD 계기판**(속도, 좌/우 RPM, 기어, CAN 상태 배지)과 시리얼 출력을 함께 지원합니다.
 - **Logger**: 핀맵 및 10Ω 션트 오실로스코프 측정 가이드를 정리했습니다.
 
 ## 참고 문서

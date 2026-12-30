@@ -24,6 +24,7 @@ bool busStatusError = false;
 uint8_t consecutiveTxFailures = 0;
 uint32_t lastTest = 0;
 uint32_t lastStatusCheck = 0;
+uint32_t lastHealthLog = 0;
 uint8_t testCounter = 0;
 
 esp_err_t transmit(uint32_t id, const uint8_t* data, uint8_t length, bool selfReception = false) {
@@ -145,6 +146,13 @@ void update() {
     busStatusError = true;
   } else if (status.state == TWAI_STATE_RUNNING) {
     busStatusError = false;
+  }
+
+  if (millis() - lastHealthLog >= 2000) {
+    lastHealthLog = millis();
+    Serial.printf("CAN 상태: state=%d TX대기=%u TX실패=%u tx_err=%u rx_err=%u bus_err=%u\n",
+        status.state, status.msgs_to_tx, status.tx_failed_count,
+        status.tx_error_counter, status.rx_error_counter, status.bus_error_count);
   }
 #endif
 }
