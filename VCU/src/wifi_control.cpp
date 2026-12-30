@@ -132,7 +132,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 
 <section class="card">
   <button id="estopBtn" class="estop">비상 정지 (E-STOP)</button>
-  <p class="hint"><b>안전 로직:</b> 브레이크 우선 · R↔D 정지 후 전환 · 1초 무응답 시 자동 정지(P / 브레이크 100%)</p>
+  <p class="hint"><b>안전 로직:</b> 브레이크 우선 · R↔D 정지 후 전환 · 2.5초 무응답 시 자동 정지(P / 브레이크 100%)</p>
 </section>
 
 <div class="foot"><span class="pill"><i class="small-dot"></i> VCU 로컬 AP · 192.168.4.1</span></div>
@@ -173,11 +173,15 @@ async function flush(){
     dirty=false;
     const q=new URLSearchParams({a:state.a,b:state.b,g:state.g,e:state.e?'1':'0'});
     for(const k of ['l','r','h'])if(state[k])q.set(k,'1');
+    const ctrl=typeof AbortController!=='undefined'?new AbortController():null;
+    const timer=ctrl?setTimeout(()=>ctrl.abort(),800):null;
     try{
-      const res=await fetch('/cmd?'+q.toString(),{cache:'no-store'});
+      const res=await fetch('/cmd?'+q.toString(),ctrl?{cache:'no-store',signal:ctrl.signal}:{cache:'no-store'});
       setConn(res.ok);
     }catch(err){
       setConn(false);
+    }finally{
+      if(timer)clearTimeout(timer);
     }
   }
   sending=false;

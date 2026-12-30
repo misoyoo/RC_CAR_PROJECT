@@ -5,7 +5,7 @@
 #include "can_communication.h"
 
 namespace {
-constexpr uint32_t kCommandTimeoutMs = 1000;
+constexpr uint32_t kCommandTimeoutMs = 2500;
 constexpr uint32_t kDirectionShiftDwellMs = 300;
 constexpr uint32_t kEncoderFaultDelayMs = 1500;
 constexpr uint8_t kEncoderFaultMinThrottle = 25;
