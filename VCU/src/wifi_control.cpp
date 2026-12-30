@@ -264,11 +264,13 @@ uint8_t readPercent(const char* key, uint8_t fallback) {
 
 void handleRoot() {
   commandTime = millis();
+  server.sendHeader("Connection", "close");
   server.send_P(200, "text/html; charset=utf-8", kPage);
 }
 
 void handlePing() {
   commandTime = millis();
+  server.sendHeader("Connection", "close");
   server.send(200, "text/plain", "OK");
 }
 
@@ -310,6 +312,7 @@ void handleCommand() {
     Serial.printf("웹 명령: 액셀=%u%% 브레이크=%u%% 기어=%c 좌=%u 우=%u 비상=%u E-STOP=%u\n",
         throttle, brake, selectedGear, left, right, hazard, eStop);
   }
+  server.sendHeader("Connection", "close");
   server.send(200, "application/json", "{\"ok\":true}");
 }
 
@@ -329,7 +332,13 @@ void handleStatus() {
   json += ",\"estop\":";
   json += eStop ? "true" : "false";
   json += "}";
+  server.sendHeader("Connection", "close");
   server.send(200, "application/json", json);
+}
+
+void handleNotFound() {
+  server.sendHeader("Connection", "close");
+  server.send(404, "text/plain", "Not Found");
 }
 }  // namespace
 
@@ -341,6 +350,7 @@ void begin() {
   server.on("/cmd", HTTP_GET, handleCommand);
   server.on("/ping", HTTP_GET, handlePing);
   server.on("/status", HTTP_GET, handleStatus);
+  server.onNotFound(handleNotFound);
   server.begin();
   Serial.printf("Wi-Fi AP: %s / IP: %s\n", kApName, WiFi.softAPIP().toString().c_str());
 }
